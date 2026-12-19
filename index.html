@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060806">
+<meta name="description" content="Frogger — motorcycle rides and deliveries. Hop on. Zip through. Get there.">
+<title>Frogger — Motorcycle Rides &amp; Deliveries</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{
+  --bg:#060806; --panel:#0d100d; --panel2:#12160f; --line:#2a3324;
+  --ink:#f4f1e6; --muted:#a8ad9c; --frog:#63e63e; --frog-d:#2f9e1f;
+  --gold:#c9a45c; --gold2:#e8cf8f; --amber:#ffb020; --red:#ff5a4e; --radius:10px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+body{max-width:560px;margin:0 auto;padding:0 14px calc(100px + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(120% 60% at 50% -10%, rgba(99,230,62,.14), transparent 60%),
+    radial-gradient(90% 40% at 90% 0%, rgba(201,164,92,.10), transparent 55%),
+    linear-gradient(180deg,#090c08,#060806 40%)}
+main{animation:rise .45s cubic-bezier(.2,.9,.25,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){main{animation:none}*{transition:none!important}}
+header{padding:20px 2px 10px;display:flex;align-items:center;gap:13px;
+  border-bottom:1px solid var(--line)}
+.logo{width:56px;height:56px;border-radius:8px;flex:0 0 auto;display:grid;place-items:center;
+  font-size:31px;background:linear-gradient(145deg,#1a2413,#0a0f08);
+  border:1px solid var(--gold);box-shadow:0 0 0 3px rgba(201,164,92,.12),0 10px 28px rgba(0,0,0,.55)}
+h1{margin:0;font-size:31px;font-weight:900;letter-spacing:3px;font-style:italic}
+h1 .g{background:linear-gradient(92deg,var(--frog),#b6ff8f);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.tag{color:var(--muted);font-size:12px;margin-top:3px;letter-spacing:1.6px;text-transform:uppercase}
+.proto{background:linear-gradient(92deg,rgba(201,164,92,.16),rgba(201,164,92,.05));
+  border:1px solid rgba(201,164,92,.55);border-left:3px solid var(--gold);color:#ecd9a8;
+  border-radius:6px;padding:10px 13px;font-size:13px;line-height:1.45;margin:14px 0}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#0a0d09;
+  border:1px solid var(--line);border-radius:999px;padding:5px;margin-bottom:14px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.mode button{border:0;border-radius:999px;padding:14px 8px;font-size:16px;font-weight:800;
+  letter-spacing:.4px;background:transparent;color:var(--muted);cursor:pointer;min-height:52px;
+  transition:all .22s}
+.mode button.on{background:linear-gradient(92deg,#57d93d,#8dff57);color:#07130a;
+  box-shadow:0 6px 22px rgba(99,230,62,.35)}
+.card{position:relative;background:linear-gradient(165deg,#11160f,#0b0e0a);
+  border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:14px;
+  box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.05)}
+.card::before{content:"";position:absolute;top:0;left:18px;right:18px;height:1px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.75}
+.card h2{margin:0 0 13px;font-size:17px;font-weight:900;letter-spacing:1.4px;text-transform:uppercase}
+label{display:block;font-size:11px;color:var(--gold2);margin:14px 0 6px;font-weight:800;
+  letter-spacing:1.8px;text-transform:uppercase}
+label:first-of-type{margin-top:0}
+select,input[type=text],input[type=number],input[type=datetime-local],textarea{width:100%;min-height:54px;border-radius:8px;
+  border:1px solid var(--line);background:#080a07;color:var(--ink);font-size:17px;padding:12px 14px;
+  transition:border-color .2s,box-shadow .2s}
+select:focus,input:focus{outline:none;border-color:var(--frog);
+  box-shadow:0 0 0 3px rgba(99,230,62,.18)}
+input[type=range]{accent-color:var(--frog)}
+.swap{display:flex;justify-content:center;margin:9px 0 -5px}
+.swap button{background:#0d120b;color:var(--frog);border:1px solid var(--gold);
+  width:44px;height:44px;border-radius:50%;font-size:20px;cursor:pointer;transition:transform .2s}
+.swap button:active{transform:rotate(180deg)}
+.classes{display:grid;gap:10px}
+.cls{display:flex;gap:13px;align-items:center;width:100%;text-align:left;cursor:pointer;
+  background:linear-gradient(160deg,#141a10,#0c0f0a);border:1px solid var(--line);
+  border-radius:10px;padding:15px;color:var(--ink);min-height:68px;transition:all .2s}
+.cls:active{transform:scale(.99)}
+.cls.on{border-color:var(--frog);box-shadow:0 0 0 1px var(--frog),0 12px 30px rgba(99,230,62,.16)}
+.cls .ic{font-size:29px}
+.cls b{font-size:17px;display:block;letter-spacing:.4px}
+.cls small{color:var(--muted);display:block;margin-top:2px;line-height:1.35}
+.cls .price{margin-left:auto;font-size:19px;font-weight:900;color:var(--frog);white-space:nowrap}
+.sizes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.sizes button{background:#0c0f0a;border:1px solid var(--line);color:var(--ink);
+  border-radius:8px;padding:12px 4px;font-size:15px;font-weight:800;cursor:pointer;min-height:58px;
+  transition:all .2s}
+.sizes button.on{border-color:var(--gold);color:var(--gold2);
+  box-shadow:0 0 0 1px var(--gold),0 10px 24px rgba(201,164,92,.15)}
+.sizes small{display:block;color:var(--muted);font-weight:400;margin-top:3px;font-size:12px}
+.check{display:flex;gap:12px;align-items:flex-start;background:#0a0d09;
+  border:1px solid var(--line);border-radius:8px;padding:13px;margin-top:10px;cursor:pointer;
+  text-transform:none;letter-spacing:0}
+.check input{width:26px;height:26px;flex:0 0 auto;accent-color:var(--frog-d);margin:0}
+.check span{font-size:15px;line-height:1.45;color:var(--ink);font-weight:400}
+.fare{font-size:15px;line-height:1.95}
+.fare .row{display:flex;justify-content:space-between;gap:12px}
+.fare .total{border-top:1px solid var(--gold);margin-top:7px;padding-top:9px;
+  font-size:20px;font-weight:900}
+.fare .earn{color:var(--frog);font-weight:700}
+.big{width:100%;min-height:62px;border:0;border-radius:10px;
+  background:linear-gradient(92deg,#4fd12e,#8dff57);color:#07130a;font-size:18px;
+  font-weight:900;letter-spacing:.6px;cursor:pointer;padding:16px;
+  box-shadow:0 14px 34px rgba(99,230,62,.30),inset 0 1px 0 rgba(255,255,255,.45);
+  transition:transform .15s,box-shadow .2s}
+.big:active{transform:scale(.98)}
+.big:disabled{background:#2c3a26;color:#8aa487;cursor:not-allowed;box-shadow:none}
+.big.amber{background:linear-gradient(92deg,#e79a00,#ffc44d);color:#1c1300;
+  box-shadow:0 14px 34px rgba(255,176,32,.28)}
+.big.ghost{background:rgba(255,255,255,.02);border:1px solid var(--gold);color:var(--gold2);
+  box-shadow:none}
+.big.danger{background:transparent;border:1px solid var(--red);color:var(--red);box-shadow:none}
+.note{color:var(--muted);font-size:13px;line-height:1.6}
+.err{color:#ff9a92;font-size:14px;min-height:20px;margin-top:8px;line-height:1.4}
+.hidden{display:none!important}
+.status{text-align:center;padding:10px 0 2px}
+.status .big-ic{font-size:54px;filter:drop-shadow(0 10px 24px rgba(99,230,62,.35))}
+.status h2{font-size:25px;margin:9px 0 4px;letter-spacing:.6px;text-transform:none}
+.pin{display:inline-block;background:#080a07;border:1px dashed var(--gold);color:var(--gold2);
+  font-size:27px;font-weight:900;letter-spacing:7px;border-radius:8px;
+  padding:9px 14px 9px 21px;margin:11px 0}
+.progress{height:8px;background:#080a07;border:1px solid var(--line);border-radius:999px;
+  overflow:hidden;margin:15px 0}
+.progress i{display:block;height:100%;width:0%;transition:width .6s;
+  background:linear-gradient(90deg,var(--frog-d),var(--frog),var(--gold2))}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font-size:11px;
+  color:var(--muted);text-align:center;letter-spacing:.8px;text-transform:uppercase}
+.steps b{color:var(--frog)}
+.rider{display:flex;gap:14px;align-items:center}
+.avatar{width:64px;height:64px;border-radius:10px;background:#0d120b;
+  border:1px solid var(--gold);display:grid;place-items:center;font-size:31px;flex:0 0 auto;
+  box-shadow:0 12px 28px rgba(0,0,0,.5)}
+.rider b{font-size:19px}
+.rider small{color:var(--muted);display:block;line-height:1.55;font-size:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:linear-gradient(160deg,#141a10,#0b0e0a);border:1px solid var(--line);
+  border-radius:10px;padding:15px}
+.stat b{font-size:25px;display:block;color:var(--frog)}
+.stat small{color:var(--muted);letter-spacing:1.2px;text-transform:uppercase;font-size:11px}
+.trip{border-top:1px solid var(--line);padding:12px 0;font-size:15px;line-height:1.55}
+.trip:first-of-type{border-top:0}
+.trip small{color:var(--muted)}
+.stars{display:flex;gap:6px;justify-content:center;margin:10px 0}
+.stars button{background:none;border:0;font-size:40px;cursor:pointer;color:#3d4a35;padding:4px;
+  transition:transform .15s}
+.stars button.on{color:var(--gold2);transform:scale(1.12)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;
+  background:rgba(7,9,7,.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+  display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+nav button{background:none;border:0;color:var(--muted);font-size:12px;font-weight:800;
+  letter-spacing:1.2px;text-transform:uppercase;padding:8px 2px;border-radius:8px;
+  cursor:pointer;min-height:58px;transition:all .2s}
+nav button .ic{display:block;font-size:23px;margin-bottom:2px}
+nav button.on{color:var(--frog);background:rgba(99,230,62,.10);
+  box-shadow:inset 0 0 0 1px rgba(99,230,62,.45)}
+ul.tight{margin:6px 0;padding-left:20px;line-height:1.7;font-size:15px}
+a{color:var(--frog)}
+.sos{border-color:var(--red)!important}
+.role-btn{margin-left:auto;background:rgba(201,164,92,.08);border:1px solid var(--gold);
+  color:var(--gold2);border-radius:999px;padding:11px 15px;font-size:13px;font-weight:800;
+  letter-spacing:.6px;cursor:pointer;min-height:46px;white-space:nowrap}
+.mapgrid{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;
+  min-height:205px;margin-bottom:14px;display:grid;place-items:center;text-align:center;padding:22px;
+  background:
+    radial-gradient(circle at 22% 70%, rgba(99,230,62,.45) 0 6px, rgba(99,230,62,.14) 7px 20px, transparent 21px),
+    radial-gradient(circle at 79% 27%, rgba(232,207,143,.5) 0 6px, rgba(201,164,92,.16) 7px 20px, transparent 21px),
+    linear-gradient(rgba(99,230,62,.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(99,230,62,.07) 1px, transparent 1px),
+    linear-gradient(155deg,#10160d,#070907);
+  background-size:auto,auto,32px 32px,32px 32px,auto;
+  box-shadow:0 22px 48px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06)}
+.mapgrid::before{content:"";position:absolute;left:20%;bottom:24%;width:62%;height:2px;
+  background:repeating-linear-gradient(90deg,var(--gold) 0 9px,transparent 9px 17px);
+  transform:rotate(-24deg);transform-origin:left center;opacity:.85}
+.mapgrid::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,transparent 55%,rgba(0,0,0,.45));pointer-events:none}
+.mapgrid>div{position:relative;z-index:1}
+.mapgrid .pin-a{position:absolute;left:15%;bottom:20%;font-size:23px;z-index:1}
+.mapgrid .pin-b{position:absolute;right:15%;top:14%;font-size:23px;z-index:1}
+.mapgrid b{font-size:18px;font-weight:900;letter-spacing:2.4px;text-transform:uppercase}
+.mapgrid .st{color:var(--frog);font-size:14px;font-weight:700;margin-top:7px;line-height:1.5}
+.live{background:#080a07;border:1px solid var(--line);border-left:3px solid var(--frog);
+  border-radius:8px;padding:14px;margin-top:12px;font-size:15px;line-height:1.75}
+.live b{color:var(--frog)}
+.mapwrap{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;
+  margin-bottom:14px;box-shadow:0 22px 48px rgba(0,0,0,.55)}
+#map{height:330px;width:100%;background:#0a0f0a;z-index:0}
+.leaflet-tile{filter:invert(92%) hue-rotate(185deg) saturate(.32) brightness(.92) contrast(.96)}
+.leaflet-container{font-family:inherit;background:#0a0f0a}
+.leaflet-control-attribution{background:rgba(6,8,6,.75)!important;color:#8b917e!important;font-size:9px}
+.leaflet-control-attribution a{color:#a8ad9c!important}
+.leaflet-bar a{background:#0d100d!important;color:var(--gold2)!important;border-color:var(--line)!important}
+.map-overlay{position:absolute;left:10px;right:64px;bottom:10px;z-index:500;
+  background:rgba(7,9,7,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1px solid var(--line);border-left:3px solid var(--frog);border-radius:9px;
+  padding:10px 12px;pointer-events:none}
+.map-overlay b{font-size:13px;font-weight:900;letter-spacing:1.8px;text-transform:uppercase}
+.map-overlay .st{color:var(--frog);font-size:13px;font-weight:700;margin-top:3px;line-height:1.45}
+.map-overlay .pin-read{color:var(--gold2);font-size:12px;margin-top:2px;font-variant-numeric:tabular-nums}
+.locate-btn{position:absolute;right:10px;bottom:10px;z-index:500;width:52px;height:52px;
+  border-radius:50%;border:1px solid var(--gold);background:rgba(7,9,7,.92);color:var(--frog);
+  font-size:24px;cursor:pointer;box-shadow:0 12px 28px rgba(0,0,0,.55)}
+.locate-btn:active{transform:scale(.94)}
+.pin-icon{background:none;border:0}
+.pin-drop{width:34px;height:34px;margin:-34px 0 0 -17px;position:relative;
+  background:linear-gradient(145deg,#8dff57,#37b81d);border:2px solid #07130a;
+  border-radius:50% 50% 50% 0;transform:rotate(-45deg);
+  box-shadow:0 10px 24px rgba(0,0,0,.55),0 0 0 4px rgba(99,230,62,.22)}
+.pin-drop::after{content:"";position:absolute;inset:9px;background:#07130a;border-radius:50%}
+.pin-drop.gold{background:linear-gradient(145deg,#e8cf8f,#c9a45c);
+  box-shadow:0 10px 24px rgba(0,0,0,.55),0 0 0 4px rgba(201,164,92,.25)}
+.pin-drop.gold::after{background:#171106}
+.blue-dot{width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;
+  background:#2f7bff;border:3px solid #fff;box-shadow:0 0 0 6px rgba(47,123,255,.28),0 6px 18px rgba(0,0,0,.5)}
+.rider-dot{width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;
+  background:#0d100d;border:2px solid var(--frog);display:grid;place-items:center;
+  font-size:19px;box-shadow:0 10px 24px rgba(0,0,0,.55),0 0 0 5px rgba(99,230,62,.18)}
+.pay-methods{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0}
+.pay-methods button{background:#0c0f0a;border:1px solid var(--line);color:var(--ink);
+  border-radius:9px;padding:12px 4px;font-size:14px;font-weight:800;cursor:pointer;min-height:58px}
+.pay-methods button.on{border-color:var(--frog);box-shadow:0 0 0 1px var(--frog)}
+.pay-methods .cashapp-ic{display:inline-grid;place-items:center;width:24px;height:24px;
+  border-radius:6px;background:#00d632;color:#fff;font-weight:900;margin-bottom:3px}
+.pay-methods small{display:block;color:var(--muted);font-weight:400;font-size:11px;margin-top:2px}
+.profile-photo{width:96px;height:96px;border-radius:14px;object-fit:cover;
+  border:2px solid var(--gold);background:#0d120b;display:block}
+.admin-row{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);
+  padding:12px 0;font-size:15px;line-height:1.5}
+.admin-row:first-of-type{border-top:0}
+.admin-row small{color:var(--muted);display:block}
+.mini-btn{background:rgba(99,230,62,.1);border:1px solid var(--frog);color:var(--frog);
+  border-radius:8px;padding:9px 12px;font-weight:800;cursor:pointer;min-height:44px}
+.mini-btn.reject{background:transparent;border-color:var(--red);color:var(--red)}
+.zone-row{display:flex;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.zone-row:first-of-type{border-top:0}
+.zone-dot{width:12px;height:12px;border-radius:50%;background:#3d4a35;flex:0 0 auto}
+.zone-dot.in{background:var(--frog);box-shadow:0 0 12px rgba(99,230,62,.8)}
+@media (max-width:380px){h1{font-size:25px;letter-spacing:2px}.cls .price{font-size:16px}
+  .role-btn{padding:10px 11px;font-size:12px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" aria-hidden="true">🐸</div>
+  <div>
+    <h1>FROG<span class="g">GER</span></h1>
+    <div class="tag">Motorcycle rides &amp; deliveries · Hop on. Zip through. Get there.</div>
+  </div>
+  <button class="role-btn" id="role-btn" onclick="toggleRole()">🏍️ Rider mode</button>
+</header>
+<div class="proto">🐸 <b>Prototype build.</b> Matching, riders and prices below are a working demo — no real rider is dispatched and no payment is taken yet.</div>
+
+<main id="view-book">
+  <section class="mapwrap" aria-label="Trip map with GPS pinpoint">
+    <div id="map"></div>
+    <div class="map-overlay">
+      <b>Frogger Live Grid</b>
+      <div class="st" id="map-status">Idle — pick a pickup and drop-off</div>
+      <div class="pin-read" id="pin-read">📍 Drag the green pin to your exact pickup spot</div>
+    </div>
+    <button class="locate-btn" onclick="locateMe()" aria-label="Use my GPS location as pickup">◎</button>
+  </section>
+  <div class="mode" role="tablist" aria-label="Ride or delivery">
+    <button id="mode-ride" class="on" onclick="setMode('ride')">🏍️ Hop On (Ride)</button>
+    <button id="mode-delivery" onclick="setMode('delivery')">📦 Express Drop</button>
+  </div>
+
+  <section class="card" id="book-form">
+    <h2 id="route-title">Where are you hopping?</h2>
+    <label for="from">Pickup</label>
+    <select id="from"></select>
+    <div class="swap"><button onclick="swapRoute()" aria-label="Swap pickup and drop-off">⇅</button></div>
+    <label for="to">Drop-off</label>
+    <select id="to"></select>
+    <label for="pickup-note">Exact pickup spot / instructions</label>
+    <input type="text" id="pickup-note" placeholder="e.g. Front gate, blue helmet, call on arrival">
+    <p class="note" id="route-note" style="margin:10px 0 0"></p>
+
+    <div id="ride-opts">
+      <label>Choose your bike</label>
+      <div class="classes" id="classes"></div>
+      <label class="check"><input type="checkbox" id="helmet">
+        <span>🪖 DOT-approved spare helmet provided by my pilot — I'll wear it, plus closed-toe shoes, and I'm 18 or older.</span></label>
+      <label class="check"><input type="checkbox" id="weather">
+        <span>🌧️ I understand Frogger pauses passenger rides in severe weather — safety beats speed.</span></label>
+    </div>
+
+    <div id="delivery-opts" class="hidden">
+      <label>Package size</label>
+      <div class="sizes" id="sizes">
+        <button data-size="S" class="on" onclick="setSize('S')">Small<small>Envelope · top box</small></button>
+        <button data-size="M" onclick="setSize('M')">Medium<small>Bag · saddlebags</small></button>
+        <button data-size="L" onclick="setSize('L')">Large<small>Box · rear rack</small></button>
+      </div>
+      <label for="contents">What's inside?</label>
+      <input type="text" id="contents" placeholder="Package size / instructions (max 30 lbs) — e.g. documents, lunch">
+      <label for="weight">Weight (lb, max 30)</label>
+      <input type="number" id="weight" value="2" min="0" max="99" inputmode="decimal">
+      <label class="check"><input type="checkbox" id="fragile">
+        <span>🥚 Fragile — pack it like it matters (+$2.00)</span></label>
+      <label class="check"><input type="checkbox" id="prohibited">
+        <span>🚫 Nothing illegal, hazardous, leaking, or alive in this package.</span></label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Price — shown before you hop</h2>
+    <div class="fare" id="fare"></div>
+    <p class="note">No surge pricing. Ever. The rider keeps 75% of the fare — shown above, not hidden.</p>
+    <label>Pay with</label>
+    <div class="pay-methods" id="pay-methods">
+      <button data-pay="cashapp" class="on" onclick="setPayMethod('cashapp')">
+        <span class="cashapp-ic">$</span><br>Cash App Pay<small>via Stripe</small></button>
+      <button data-pay="card" onclick="setPayMethod('card')">💳<br>Card<small>via Stripe</small></button>
+      <button data-pay="applepay" onclick="setPayMethod('applepay')">🍎<br>Apple Pay<small>via Stripe</small></button>
+    </div>
+    <p class="note">Payments run through Stripe — Cash App Pay included. Checkout opens after the Stripe test gate; this prototype takes no money.</p>
+    <button class="big" id="request-btn" onclick="requestTrip()">Request Frogger</button>
+    <div class="err" id="err" role="alert"></div>
+  </section>
+</main>
+
+<main id="view-trip" class="hidden">
+  <section class="card status">
+    <div class="big-ic" id="trip-icon">🐸</div>
+    <h2 id="trip-title">Finding your rider…</h2>
+    <p class="note" id="trip-sub"></p>
+    <div id="pin-wrap" class="hidden">
+      <div class="note">Give this PIN to your rider before you hop on / hand over</div>
+      <div class="pin" id="trip-pin">----</div>
+    </div>
+    <div class="progress"><i id="trip-bar"></i></div>
+    <div class="steps" id="trip-steps">
+      <span>Matched</span><span>En route</span><span>Arrived</span><span>On the way</span>
+    </div>
+  </section>
+  <section class="card" id="rider-card"></section>
+  <section class="card">
+    <div class="grid2">
+      <button class="big ghost" onclick="shareTrip()">📍 Share trip</button>
+      <button class="big ghost sos" onclick="sos()">🆘 SOS</button>
+    </div>
+    <p class="note" id="share-note"></p>
+    <button class="big danger" id="cancel-btn" onclick="cancelTrip()" style="margin-top:10px">Cancel trip</button>
+  </section>
+  <section class="card hidden" id="rate-card">
+    <h2 style="text-align:center">How was the hop?</h2>
+    <div class="stars" id="stars"></div>
+    <button class="big" onclick="finishRating()">Done</button>
+  </section>
+</main>
+
+<main id="view-courier" class="hidden">
+  <section class="card">
+    <h2>🏢 Business routes — repeat money</h2>
+    <p class="note">Deliveries fund Frogger while rides build the brand. Tap a route to prefill the planner — businesses rebook weekly, and the 25% + booking fee collects on every drop.</p>
+    <div id="business-templates"></div>
+  </section>
+  <section class="card">
+    <h2>📦 Courier — plan a drop</h2>
+    <p class="note">Schedule pickup and delivery windows. Geofencing watches arrival at both ends — no guessing, no "where are you?" calls.</p>
+    <label for="courier-from">Pickup</label>
+    <select id="courier-from"></select>
+    <label for="courier-to">Delivery</label>
+    <select id="courier-to"></select>
+    <label for="courier-pickup-at">Pickup date &amp; time</label>
+    <input type="datetime-local" id="courier-pickup-at">
+    <label for="courier-deliver-by">Deliver by</label>
+    <input type="datetime-local" id="courier-deliver-by">
+    <label for="courier-repeat">Repeat</label>
+    <select id="courier-repeat">
+      <option value="once">One time</option>
+      <option value="daily">Daily</option>
+      <option value="weekdays">Weekdays (Mon–Fri)</option>
+      <option value="weekly">Weekly</option>
+    </select>
+    <label for="courier-contents">What's inside?</label>
+    <input type="text" id="courier-contents" placeholder="e.g. Court filings, auto part, pharmacy bag">
+    <label for="courier-weight">Weight (lb, max 30)</label>
+    <input type="number" id="courier-weight" value="2" min="0" max="99" inputmode="decimal">
+    <label for="courier-contact">Pickup contact</label>
+    <input type="text" id="courier-contact" placeholder="Name at pickup">
+    <label>Arrival geofence</label>
+    <div class="sizes" id="geofence-sizes">
+      <button data-geo="100" onclick="setGeofence(100)">100 m<small>Tight</small></button>
+      <button data-geo="200" class="on" onclick="setGeofence(200)">200 m<small>Standard</small></button>
+      <button data-geo="500" onclick="setGeofence(500)">500 m<small>Wide</small></button>
+    </div>
+    <label class="check"><input type="checkbox" id="courier-proof-pin" checked>
+      <span>🔐 Proof of delivery: recipient PIN</span></label>
+    <label class="check"><input type="checkbox" id="courier-proof-photo">
+      <span>📸 Proof of delivery: drop-off photo</span></label>
+    <div class="fare" id="courier-price" style="margin-top:12px"></div>
+    <button class="big" onclick="saveCourierPlan()">Plan this courier job</button>
+    <div class="err" id="courier-err" role="alert"></div>
+    <p class="note" id="courier-done"></p>
+  </section>
+  <section class="card">
+    <h2>🧭 Geofence zones</h2>
+    <p class="note" id="geofence-note">Pilot zones. Go online in Rider mode or tap ◎ on the map — zones light up when your pinpoint is inside.</p>
+    <div id="geofence-list"></div>
+  </section>
+  <section class="card">
+    <h2>Planned jobs</h2>
+    <div id="courier-plans"></div>
+  </section>
+</main>
+
+<main id="view-trips" class="hidden">
+  <section class="card"><h2>Your hops</h2><div id="history"></div></section>
+  <section class="card">
+    <h2>Trip record</h2>
+    <p class="note">Every Frogger trip keeps a timestamped event record on this device — request, match, pickup, drop-off. Export it any time.</p>
+    <button class="big ghost" onclick="exportLog()">Export trip record (JSON)</button>
+  </section>
+</main>
+
+<main id="view-rider" class="hidden">
+  <section class="card">
+    <h2>Ride for Frogger</h2>
+    <p class="note">Earn on two wheels — passengers and packages, one app. You keep <b>75% of every fare</b>.</p>
+    <div class="grid2" style="margin:12px 0">
+      <div class="stat"><b id="earn-today">$0.00</b><small>Earned (demo)</small></div>
+      <div class="stat"><b id="jobs-done">0</b><small>Jobs done (demo)</small></div>
+    </div>
+    <div id="rider-checks"></div>
+    <button class="big" id="online-btn" onclick="toggleOnline()" style="margin-top:14px">⏻ Go online</button>
+    <div class="live hidden" id="rider-live">
+      <div>🔆 <b>Screen hold:</b> <span id="wake-status">off</span></div>
+      <div>📡 <b>Live GPS:</b> <span id="gps-status">off</span></div>
+      <div>🧭 <b>Nav integrity:</b> <span id="nav-status">A-PNT gate armed when online</span></div>
+      <div class="note">Every fix passes the A-PNT physics gate — teleports, impossible acceleration and replayed fixes are quarantined, and signal loss falls back to dead-reckoning. GPS stays on this device until the dispatch backend is connected. Going offline stops everything instantly.</div>
+    </div>
+    <div class="err" id="rider-err" role="alert"></div>
+  </section>
+  <section class="card hidden" id="offer-card"></section>
+  <section class="card">
+    <h2>📸 Your rider profile</h2>
+    <p class="note">This is what your customer sees before they hop on or hand over a package. Photo stays on this device in the prototype — it uploads only when rider accounts go live.</p>
+    <img class="profile-photo hidden" id="profile-img" alt="Your rider profile photo">
+    <label for="profile-photo-input">Profile photo</label>
+    <input type="file" id="profile-photo-input" accept="image/*" style="width:100%;min-height:52px;color:var(--ink)">
+    <label for="profile-name">Name customers see</label>
+    <input type="text" id="profile-name" placeholder="e.g. Marcus T.">
+    <label for="profile-bike">Bike</label>
+    <input type="text" id="profile-bike" placeholder="e.g. 2022 Honda Rebel 1100 · black">
+    <label for="profile-bio">Bio (180 characters)</label>
+    <textarea id="profile-bio" rows="3" maxlength="180" placeholder="e.g. 10 years riding KC. Spare helmet, smooth stops, packages strapped like cargo."></textarea>
+    <label for="profile-specialties">Specialties</label>
+    <input type="text" id="profile-specialties" placeholder="e.g. Documents, pharmacy, airport runs">
+    <button class="big" onclick="saveProfile()" style="margin-top:14px">Save profile</button>
+    <div class="err" id="profile-err" role="alert"></div>
+    <label>Customer preview</label>
+    <div id="profile-preview"></div>
+  </section>
+  <section class="card">
+    <h2>💰 Earnings estimator</h2>
+    <label for="est-jobs">Jobs per day: <b id="est-jobs-v">8</b></label>
+    <input type="range" id="est-jobs" min="1" max="20" value="8" style="width:100%;min-height:44px">
+    <label for="est-miles">Average trip: <b id="est-miles-v">6</b> miles</label>
+    <input type="range" id="est-miles" min="2" max="20" value="6" style="width:100%;min-height:44px">
+    <div class="fare" id="est-out"></div>
+    <p class="note">Modeled from Frogger distance pricing at the 75% rider share — before fuel, maintenance, taxes and insurance. Not a promise of earnings.</p>
+  </section>
+  <section class="card">
+    <h2>🐸 Why riders choose Frogger</h2>
+    <div class="fare">
+      <div class="row earn"><span>You keep</span><span>75% of every fare</span></div>
+      <div class="row"><span>Surge games</span><span>None. Ever.</span></div>
+      <div class="row"><span>The split</span><span>Printed before you accept</span></div>
+      <div class="row"><span>Pay</span><span>Cash App Pay via Stripe</span></div>
+    </div>
+    <p class="note">Other platforms won't show their percentage. We print ours on every fare card — that's the whole pitch.</p>
+    <button class="big ghost" onclick="copyRecruitPitch()">📋 Copy the recruiting pitch</button>
+    <p class="note" id="pitch-copied"></p>
+  </section>
+  <section class="card">
+    <h2>🐸 Apply to ride for Frogger</h2>
+    <p class="note">Pilots carry passengers. Couriers carry packages. Both keep 75% of every fare.
+    <b>Do not enter</b> your Social Security, license, or bank numbers here — documents are verified later through a secure process.</p>
+    <label for="app-name">Full name</label>
+    <input type="text" id="app-name" autocomplete="name" placeholder="Your name">
+    <label for="app-contact">Email or phone</label>
+    <input type="text" id="app-contact" autocomplete="email" placeholder="you@example.com or 816-555-0100">
+    <label for="app-bike">Your bike</label>
+    <input type="text" id="app-bike" placeholder="e.g. 2022 Honda Rebel 1100">
+    <label for="app-years">Years riding</label>
+    <input type="number" id="app-years" min="0" max="70" inputmode="numeric" placeholder="e.g. 5">
+    <label>I want to be a…</label>
+    <div class="sizes" id="app-roles">
+      <button data-role="pilot" onclick="setAppRole('pilot')">Pilot<small>Passengers</small></button>
+      <button data-role="courier" class="on" onclick="setAppRole('courier')">Courier<small>Packages</small></button>
+      <button data-role="both" onclick="setAppRole('both')">Both<small>Rides + drops</small></button>
+    </div>
+    <label class="check"><input type="checkbox" id="app-endorsement">
+      <span>🏍️ I hold a motorcycle endorsement.</span></label>
+    <label class="check"><input type="checkbox" id="app-insurance">
+      <span>🛡️ I carry insurance and understand commercial coverage is required before paid work.</span></label>
+    <label class="check"><input type="checkbox" id="app-background">
+      <span>🔎 I consent to a background check and driving-record review.</span></label>
+    <button class="big" onclick="submitApplication()" style="margin-top:14px">Submit application</button>
+    <div class="err" id="app-err" role="alert"></div>
+    <p class="note" id="app-done"></p>
+  </section>
+</main>
+
+<main id="view-admin" class="hidden">
+  <section class="card">
+    <h2>👑 Frogger Admin</h2>
+    <p class="note">Prototype console — reads this device's Frogger data. Real admin needs authenticated accounts and a backend before launch; nothing here is a security boundary yet.</p>
+    <div class="grid2" id="admin-stats"></div>
+  </section>
+  <section class="card">
+    <h2>Rider applications</h2>
+    <div id="admin-apps"></div>
+  </section>
+  <section class="card">
+    <h2>Geofence zones</h2>
+    <div id="admin-zones"></div>
+  </section>
+  <section class="card">
+    <h2>🎯 Density &amp; expansion gates</h2>
+    <p class="note">Own Downtown / 18th &amp; Vine / Plaza / River Market first. Expansion unlocks only when every gate passes — density decides, not ambition.</p>
+    <div id="admin-density"></div>
+  </section>
+  <section class="card">
+    <h2>💳 Payments — Stripe + Cash App Pay</h2>
+    <div class="fare">
+      <div class="row"><span>Cash App Pay</span><span>Prepared via Stripe</span></div>
+      <div class="row"><span>Card / Apple Pay</span><span>Prepared via Stripe</span></div>
+      <div class="row"><span>Checkout</span><span>🔒 Disabled — test gate</span></div>
+      <div class="row"><span>Rider payouts</span><span>Stripe Connect — planned</span></div>
+    </div>
+    <p class="note">Gates: enable Cash App Pay in the Stripe Dashboard, enter keys through secure entry (never chat), deploy the checkout Worker, verify webhooks in test mode, then flip checkout on. Payment truth is the webhook, never the browser.</p>
+    <button class="big ghost" onclick="show('safety')">🪖 Safety &amp; launch gates</button>
+  </section>
+</main>
+
+<main id="view-safety" class="hidden">
+  <section class="card">
+    <h2>🪖 Safety is the product</h2>
+    <ul class="tight">
+      <li>Helmet for rider <b>and</b> passenger on every ride — no helmet, no hop.</li>
+      <li>PIN check before anyone hops on or hands over a package.</li>
+      <li>Passenger rides pause in severe weather. Deliveries slow down, never speed up.</li>
+      <li>Share-trip and SOS on every trip screen.</li>
+      <li>Riders: motorcycle endorsement, insurance, background check and bike inspection before the first paid job.</li>
+    </ul>
+  </section>
+  <section class="card">
+    <h2>Before real money moves</h2>
+    <p class="note">Honest gates between this prototype and launch — none skipped:</p>
+    <ul class="tight">
+      <li>Transportation network / courier licensing for each city served</li>
+      <li>Commercial insurance that covers passenger + delivery work</li>
+      <li>Background checks, MVR, endorsement &amp; inspection verification</li>
+      <li>Real maps, dispatch and live GPS tracking</li>
+      <li>Payments &amp; rider payouts (Stripe) with tax reporting</li>
+      <li>Helmet, gear and package-securing standards, in writing</li>
+    </ul>
+  </section>
+  <section class="card">
+    <h2>Install Frogger</h2>
+    <p class="note">Once Frogger is hosted, add it to your home screen: iPhone Safari → Share → <b>Add to Home Screen</b>. It then opens full-screen like an app and keeps working offline for your trip record.</p>
+    <button class="big ghost hidden" id="install-btn" onclick="installApp()">Install Frogger</button>
+  </section>
+</main>
+
+<nav>
+  <button id="nav-book" class="on" onclick="show('book')"><span class="ic">🐸</span>Book</button>
+  <button id="nav-courier" onclick="show('courier')"><span class="ic">📦</span>Courier</button>
+  <button id="nav-trips" onclick="show('trips')"><span class="ic">🧾</span>Trips</button>
+  <button id="nav-rider" onclick="show('rider')"><span class="ic">🏍️</span>Rider</button>
+  <button id="nav-admin" onclick="show('admin')"><span class="ic">👑</span>Admin</button>
+</nav>
+
+<script>
+/* CORE START — pure logic, unit-tested in tests/check.mjs */
+const FroggerCore = (() => {
+  const PLACES = [
+    {id:'downtown', name:'Downtown KC', lat:39.0997, lng:-94.5786},
+    {id:'vine', name:'18th & Vine', lat:39.0910, lng:-94.5619},
+    {id:'plaza', name:'Country Club Plaza', lat:39.0417, lng:-94.5918},
+    {id:'waldo', name:'Waldo', lat:38.9906, lng:-94.5880},
+    {id:'nkc', name:'North Kansas City', lat:39.1328, lng:-94.5699},
+    {id:'kck', name:'Kansas City, KS', lat:39.1142, lng:-94.6275},
+    {id:'indep', name:'Independence', lat:39.0911, lng:-94.4155},
+    {id:'airport', name:'KCI Airport', lat:39.2976, lng:-94.7139},
+    {id:'arrowhead', name:'Arrowhead / Kauffman', lat:39.0489, lng:-94.4839},
+    {id:'river', name:'River Market', lat:39.1106, lng:-94.5835},
+  ];
+  const CLASSES = {
+    hop:  {id:'hop',  name:'Frogger Hop',  icon:'🏍️', blurb:'Standard bike · spare helmet · quickest match',
+           base:4.50, perMile:1.85, perMin:0.32, minimum:9.00},
+    tour: {id:'tour', name:'Frogger Tour', icon:'🛣️', blurb:'Touring bike · backrest · extra legroom & calm',
+           base:7.00, perMile:2.60, perMin:0.45, minimum:14.00},
+  };
+  const DELIVERY = {base:5.00, perMile:1.60, perMin:0.25, minimum:10.00,
+                    sizeFee:{S:0, M:3.00, L:6.00}, fragileFee:2.00, maxWeightLb:30};
+  const BOOKING_FEE = 1.95, RIDER_SHARE = 0.75;
+  const PLATFORM_COMMISSION = 0.25; // Frogger collects 25% of fare on every ride AND delivery, plus booking fee
+  function splitFare(subtotal){
+    const riderEarns = money(subtotal * RIDER_SHARE);
+    const commission = money(subtotal * PLATFORM_COMMISSION);
+    const platformTotal = money(commission + BOOKING_FEE);
+    const total = money(subtotal + BOOKING_FEE);
+    return {riderEarns, commission, platformTotal, total,
+            effectiveRate: total ? platformTotal / total : 0};
+  }
+  const money = n => Math.round(n * 100) / 100;
+
+  function haversineMiles(a, b){
+    const R = 3958.8, rad = d => d * Math.PI / 180;
+    const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+    const h = Math.sin(dLat/2)**2 +
+      Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng/2)**2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+  // Road miles ≈ straight line × 1.25; minutes at a city-average 24 mph.
+  function route(fromId, toId){
+    const a = PLACES.find(p => p.id === fromId), b = PLACES.find(p => p.id === toId);
+    if (!a || !b) throw new Error('Unknown place');
+    const miles = money(Math.max(0.6, haversineMiles(a, b) * 1.25));
+    const minutes = Math.max(4, Math.round(miles / 24 * 60));
+    return {from:a, to:b, miles, minutes};
+  }
+  function priceRide(clsId, miles, minutes){
+    const c = CLASSES[clsId]; if (!c) throw new Error('Unknown class');
+    const distance = money(c.perMile * miles), time = money(c.perMin * minutes);
+    const subtotal = Math.max(c.minimum, money(c.base + distance + time));
+    return {base:c.base, distance, time, minimum:c.minimum,
+            minimumApplied: subtotal === c.minimum && (c.base+distance+time) < c.minimum,
+            bookingFee:BOOKING_FEE, ...splitFare(subtotal)};
+  }
+  function priceDelivery(size, fragile, miles, minutes){
+    if (!(size in DELIVERY.sizeFee)) throw new Error('Unknown size');
+    const distance = money(DELIVERY.perMile * miles), time = money(DELIVERY.perMin * minutes);
+    const sizeFee = DELIVERY.sizeFee[size], fragileFee = fragile ? DELIVERY.fragileFee : 0;
+    const subtotal = Math.max(DELIVERY.minimum,
+      money(DELIVERY.base + distance + time + sizeFee + fragileFee));
+    return {base:DELIVERY.base, distance, time, sizeFee, fragileFee,
+            minimum:DELIVERY.minimum, bookingFee:BOOKING_FEE, ...splitFare(subtotal)};
+  }
+  function validateRequest(req){
+    const errors = [];
+    if (!req.fromId || !req.toId) errors.push('Pick a pickup and a drop-off.');
+    else if (req.fromId === req.toId) errors.push('Pickup and drop-off are the same place — pick two different spots.');
+    if (req.mode === 'ride'){
+      if (!req.helmetAck) errors.push('Helmet check: confirm you will wear the helmet and are 18+.');
+      if (!req.weatherAck) errors.push('Confirm the severe-weather pause so there are no surprises.');
+    } else if (req.mode === 'delivery'){
+      if (!req.contents || !String(req.contents).trim()) errors.push('Tell the rider what is inside the package.');
+      if (!(req.weightLb > 0)) errors.push('Enter the package weight.');
+      else if (req.weightLb > DELIVERY.maxWeightLb)
+        errors.push('Over ' + DELIVERY.maxWeightLb + ' lb is too much for a motorcycle — split it or use a car service.');
+      if (!req.prohibitedAck) errors.push('Confirm nothing illegal, hazardous, leaking, or alive is inside.');
+    } else errors.push('Choose Ride or Delivery.');
+    return errors;
+  }
+  const FLOW = ['requested','matched','en_route','arrived','in_progress','completed'];
+  function canTransition(from, to){
+    if (to === 'cancelled') return FLOW.includes(from) && from !== 'completed';
+    return FLOW.indexOf(to) === FLOW.indexOf(from) + 1;
+  }
+  function matchRider(riders, req){
+    const eligible = riders.filter(r => r.online && r.helmet &&
+      (req.mode === 'delivery' ? r.delivery : r.classes.includes(req.clsId)));
+    if (!eligible.length) return null;
+    return eligible.slice().sort((a,b) => a.etaMin - b.etaMin)[0];
+  }
+  function validateApplication(app){
+    const errors = [];
+    if (!app.name || String(app.name).trim().length < 2) errors.push('Enter your full name.');
+    const contact = String(app.contact || '').trim();
+    if (!(/@/.test(contact) || contact.replace(/\D/g,'').length >= 10))
+      errors.push('Enter an email or a 10-digit phone number.');
+    if (!app.bike || String(app.bike).trim().length < 3)
+      errors.push('Tell us your bike (year, make, model).');
+    if (!(app.years >= 1)) errors.push('Frogger pilots/couriers need at least 1 year of riding experience.');
+    if (!['pilot','courier','both'].includes(app.role)) errors.push('Choose pilot, courier, or both.');
+    if (!app.endorsementAck) errors.push('Confirm your motorcycle endorsement.');
+    if (!app.insuranceAck) errors.push('Confirm you carry insurance and understand commercial coverage is required before paid work.');
+    if (!app.backgroundAck) errors.push('Confirm you consent to a background check and driving-record review.');
+    return errors;
+  }
+  // A-PNT physics gate — browser port of apnt/apnt_nav.py.
+  // Browsers expose no HDOP/C/N0, so RF spoof checks cannot run here;
+  // teleport, acceleration, replay, range and divergence checks do.
+  const NAV = {maxSpeedMps:90, maxAccelMps2:15, degradedAccuracyM:65,
+               rejectAccuracyM:500, safeHoldUncertaintyM:100};
+  function haversineMeters(lat1, lon1, lat2, lon2){
+    const R = 6378137, rad = d => d * Math.PI / 180;
+    const dp = rad(lat2 - lat1), dl = rad(lon2 - lon1);
+    const a = Math.sin(dp/2)**2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dl/2)**2;
+    return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+  function validateFix(prev, fix, estimate){
+    const finite = [fix.ts, fix.lat, fix.lon].every(Number.isFinite);
+    if (!finite) return {verdict:'REJECT', score:1, reason:'Non-finite GPS field'};
+    if (fix.lat < -90 || fix.lat > 90 || fix.lon < -180 || fix.lon > 180)
+      return {verdict:'REJECT', score:1, reason:'Lat/lon out of range'};
+    if (prev && fix.ts <= prev.ts)
+      return {verdict:'REJECT', score:0.8, reason:'Out-of-order or replayed fix'};
+    if (Number.isFinite(fix.speed) && (fix.speed < 0 || fix.speed > NAV.maxSpeedMps))
+      return {verdict:'REJECT', score:0.9, reason:'Reported speed implausible'};
+    if (Number.isFinite(fix.accuracy) && fix.accuracy > NAV.rejectAccuracyM)
+      return {verdict:'REJECT', score:0.7, reason:'Accuracy radius too large to trust'};
+    let score = 0; const reasons = [];
+    if (prev){
+      const dt = (fix.ts - prev.ts) / 1000;
+      if (dt > 0){
+        const dist = haversineMeters(prev.lat, prev.lon, fix.lat, fix.lon);
+        const slack = 30 + (prev.accuracy || 0) + (fix.accuracy || 0);
+        const implied = Math.max(0, dist - slack) / dt;
+        if (implied > NAV.maxSpeedMps){
+          score += 0.8; reasons.push('Teleport: implied ' + implied.toFixed(0) + ' m/s');
+        }
+        if (Number.isFinite(fix.speed) && Number.isFinite(prev.speed) && dt >= 0.5 &&
+            Math.abs(fix.speed - prev.speed) / dt > NAV.maxAccelMps2){
+          score += 0.6; reasons.push('Impossible acceleration');
+        }
+      }
+    }
+    if (estimate){
+      const divergence = haversineMeters(estimate.lat, estimate.lon, fix.lat, fix.lon);
+      const gate = Math.max(75, 4 * (estimate.uncertaintyM || 0));
+      if (divergence > gate){
+        score += 0.7;
+        reasons.push('Diverges ' + divergence.toFixed(0) + ' m from dead-reckoning');
+      }
+    }
+    if (score >= 0.6) return {verdict:'REJECT', score:Math.min(score, 1), reason:reasons.join('; ')};
+    if (Number.isFinite(fix.accuracy) && fix.accuracy > NAV.degradedAccuracyM)
+      return {verdict:'DEGRADED', score:0.4,
+              reason:'Weak fix (±' + Math.round(fix.accuracy) + ' m) — urban canyon?'};
+    return {verdict:'PASS', score, reason:'PASS'};
+  }
+  function deadReckon(fix, seconds){
+    const speed = Number.isFinite(fix.speed) ? fix.speed : 0;
+    const heading = Number.isFinite(fix.heading) ? fix.heading : 0;
+    const dist = speed * seconds, rad = heading * Math.PI / 180;
+    const north = dist * Math.cos(rad), east = dist * Math.sin(rad);
+    return {
+      lat: fix.lat + (north / 6378137) * 180 / Math.PI,
+      lon: fix.lon + (east / (6378137 * Math.cos(fix.lat * Math.PI / 180))) * 180 / Math.PI,
+      uncertaintyM: Math.round((fix.accuracy || 10) + 2.5 * seconds + 0.05 * dist),
+      mode: seconds > 60 ? 'SAFE_HOLD' : 'DEAD_RECKONING',
+    };
+  }
+  const GEOFENCES = [
+    {id:'downtown', name:'Downtown pilot zone', lat:39.0997, lng:-94.5786, radiusM:1800},
+    {id:'vine', name:'18th & Vine zone', lat:39.0910, lng:-94.5619, radiusM:1200},
+    {id:'plaza', name:'Plaza zone', lat:39.0417, lng:-94.5918, radiusM:1500},
+    {id:'river', name:'River Market zone', lat:39.1106, lng:-94.5835, radiusM:1000},
+  ];
+  function geofenceCheck(lat, lon, zones){
+    return (zones || GEOFENCES).map(z => {
+      const dist = haversineMeters(lat, lon, z.lat, z.lng);
+      return {...z, distanceM:Math.round(dist), inside:dist <= z.radiusM};
+    });
+  }
+  function validateCourierPlan(plan, nowMs){
+    const errors = [];
+    if (!plan.fromId || !plan.toId) errors.push('Pick pickup and delivery places.');
+    else if (plan.fromId === plan.toId) errors.push('Pickup and delivery are the same place.');
+    const pickup = Date.parse(plan.pickupAt), deadline = Date.parse(plan.deliverBy);
+    if (!Number.isFinite(pickup)) errors.push('Set a pickup date and time.');
+    else if (pickup < (nowMs || Date.now()) - 5 * 60 * 1000)
+      errors.push('Pickup time is in the past — plan it forward.');
+    if (!Number.isFinite(deadline)) errors.push('Set a delivery deadline.');
+    else if (Number.isFinite(pickup) && deadline <= pickup)
+      errors.push('Delivery deadline must be after pickup.');
+    if (!plan.contents || !String(plan.contents).trim())
+      errors.push('Tell the courier what is inside.');
+    if (!(plan.weightLb > 0) || plan.weightLb > DELIVERY.maxWeightLb)
+      errors.push('Weight must be 1–' + DELIVERY.maxWeightLb + ' lb for motorcycle courier.');
+    if (!plan.contact || String(plan.contact).trim().length < 3)
+      errors.push('Add a pickup contact name.');
+    if (![100,200,500].includes(plan.geofenceM))
+      errors.push('Choose a geofence radius: 100, 200, or 500 m.');
+    return errors;
+  }
+  function validateProfile(profile){
+    const errors = [];
+    if (!profile.name || String(profile.name).trim().length < 2)
+      errors.push('Add the name customers will see.');
+    if (!profile.bike || String(profile.bike).trim().length < 3)
+      errors.push('Add your bike — customers check it against the plate.');
+    if (profile.bio && String(profile.bio).length > 180)
+      errors.push('Keep the bio under 180 characters.');
+    return errors;
+  }
+  // Density decides expansion, not ambition: own the pilot zones until
+  // pickup is fast, then expand. (Howard: "Do what you said", 2026-12-18.)
+  const DENSITY_GATES = {maxPickupMin:10, minOnlineRiders:6,
+                         minWeeklyTrips:150, minAcceptanceRate:0.85};
+  function expansionReadiness(stats){
+    const checks = [
+      {id:'pickup', label:'Avg pickup ≤ ' + DENSITY_GATES.maxPickupMin + ' min',
+       pass: Number.isFinite(stats.avgPickupMin) && stats.avgPickupMin <= DENSITY_GATES.maxPickupMin,
+       value: Number.isFinite(stats.avgPickupMin) ? stats.avgPickupMin + ' min' : 'no data yet'},
+      {id:'riders', label:'Riders online in zone ≥ ' + DENSITY_GATES.minOnlineRiders,
+       pass: (stats.onlineRiders || 0) >= DENSITY_GATES.minOnlineRiders,
+       value: String(stats.onlineRiders || 0)},
+      {id:'trips', label:'Trips/week in zone ≥ ' + DENSITY_GATES.minWeeklyTrips,
+       pass: (stats.weeklyTrips || 0) >= DENSITY_GATES.minWeeklyTrips,
+       value: String(stats.weeklyTrips || 0)},
+      {id:'acceptance', label:'Offer acceptance ≥ ' + Math.round(DENSITY_GATES.minAcceptanceRate * 100) + '%',
+       pass: Number.isFinite(stats.acceptanceRate) && stats.acceptanceRate >= DENSITY_GATES.minAcceptanceRate,
+       value: Number.isFinite(stats.acceptanceRate) ? Math.round(stats.acceptanceRate * 100) + '%' : 'no data yet'},
+    ];
+    return {checks, ready: checks.every(c => c.pass)};
+  }
+  const BUSINESS_TEMPLATES = [
+    {id:'law', icon:'⚖️', name:'Law office filings', contents:'Court filings — sealed envelope',
+     weightLb:1, repeat:'weekdays', proofPin:true, proofPhoto:false,
+     pitch:'Same-day filings, PIN-confirmed at the clerk window.'},
+    {id:'pharmacy', icon:'💊', name:'Pharmacy delivery', contents:'Pharmacy bag — sealed',
+     weightLb:2, repeat:'daily', proofPin:true, proofPhoto:true,
+     pitch:'Daily routes, PIN + photo proof at the door.'},
+    {id:'auto', icon:'🔧', name:'Auto parts run', contents:'Auto part — boxed',
+     weightLb:12, repeat:'once', proofPin:false, proofPhoto:true,
+     pitch:'Shop-to-shop in traffic a truck sits in.'},
+    {id:'docs', icon:'🏛️', name:'City / county documents', contents:'Documents — sealed envelope',
+     weightLb:1, repeat:'weekdays', proofPin:true, proofPhoto:false,
+     pitch:'Downtown government corridor, geofenced arrival.'},
+  ];
+  const PAYMENT_METHODS = [
+    {id:'cashapp', name:'Cash App Pay', via:'Stripe'},
+    {id:'card', name:'Card', via:'Stripe'},
+    {id:'applepay', name:'Apple Pay', via:'Stripe'},
+  ];
+  function makePin(rand){
+    const r = typeof rand === 'function' ? rand : Math.random;
+    return String(Math.floor(r() * 10000)).padStart(4, '0');
+  }
+  return {PLACES, CLASSES, DELIVERY, BOOKING_FEE, RIDER_SHARE, PLATFORM_COMMISSION, splitFare, route,
+          priceRide, priceDelivery, validateRequest, validateApplication, validateFix, deadReckon, haversineMeters, NAV, GEOFENCES, geofenceCheck, validateCourierPlan, validateProfile, PAYMENT_METHODS, DENSITY_GATES, expansionReadiness, BUSINESS_TEMPLATES, canTransition, matchRider, makePin};
+})();
+/* CORE END */
+</script>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const C = FroggerCore;
+const $ = id => document.getElementById(id);
+const fmt = n => '$' + n.toFixed(2);
+let mode = 'ride', clsId = 'hop', size = 'S', trip = null, timers = [], rating = 0;
+let payMethod = 'cashapp', geofenceM = 200;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let online = false, earned = 0, jobs = 0, offerTimer = null;
+
+const DEMO_RIDERS = [
+  {name:'Marcus (demo rider)', bike:'Honda Rebel 1100', plate:'DEMO-01', rating:4.96,
+   trips:1284, etaMin:4, bio:'Smooth stops, spare helmet always. KC born, KC riding.', online:true, helmet:true, delivery:true, classes:['hop']},
+  {name:'Dee (demo rider)', bike:'Harley Road Glide', plate:'DEMO-02', rating:4.99,
+   trips:2310, etaMin:7, bio:'Touring calm. Backrest, intercom, packages strapped like cargo.', online:true, helmet:true, delivery:true, classes:['hop','tour']},
+  {name:'Sam (demo rider)', bike:'Yamaha MT-07', plate:'DEMO-03', rating:4.91,
+   trips:640, etaMin:3, bio:'Quick downtown hops and document runs. On time, every time.', online:true, helmet:true, delivery:true, classes:['hop']},
+];
+const RIDER_CHECKS = [
+  ['endorsement','🏍️ Motorcycle endorsement on my license'],
+  ['insurance','🛡️ Insurance that covers paid riding work'],
+  ['helmet','🪖 Two helmets — mine and a clean spare for passengers'],
+  ['inspection','🔧 Bike inspected: tires, brakes, lights, chain/belt'],
+  ['gear','📦 Top box / saddlebags and straps for deliveries'],
+];
+
+function fillPlaces(){
+  const opts = C.PLACES.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+  $('from').innerHTML = opts; $('to').innerHTML = opts;
+  $('from').value = 'vine'; $('to').value = 'downtown';
+  $('courier-from').innerHTML = opts; $('courier-to').innerHTML = opts;
+  $('courier-from').value = 'downtown'; $('courier-to').value = 'plaza';
+  const soon = new Date(Date.now() + 60 * 60 * 1000);
+  const later = new Date(Date.now() + 3 * 60 * 60 * 1000);
+  const local = d => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  $('courier-pickup-at').value = local(soon);
+  $('courier-deliver-by').value = local(later);
+  $('from').onchange = $('to').onchange = () => { pinMoved = false; render(); updateMapRoute(true); };
+}
+let role = 'customer';
+function toggleRole(){
+  role = role === 'customer' ? 'rider' : 'customer';
+  $('role-btn').textContent = role === 'customer' ? '🏍️ Rider mode' : '🐸 Customer mode';
+  show(role === 'rider' ? 'rider' : 'book');
+}
+function show(view){
+  ['book','courier','trip','trips','rider','admin','safety'].forEach(v => {
+    $('view-' + v).classList.toggle('hidden', v !== view);
+    const nav = $('nav-' + v); if (nav) nav.classList.toggle('on', v === view);
+  });
+  if (view === 'trips') renderHistory();
+  if (view === 'courier'){ renderBusinessTemplates(); renderCourierPrice(); renderCourierPlans(); renderGeofences(); }
+  if (view === 'admin'){ renderAdmin(); renderDensity(); }
+  window.scrollTo(0, 0);
+}
+function setMode(m){
+  mode = m;
+  $('mode-ride').classList.toggle('on', m === 'ride');
+  $('mode-delivery').classList.toggle('on', m === 'delivery');
+  $('ride-opts').classList.toggle('hidden', m !== 'ride');
+  $('delivery-opts').classList.toggle('hidden', m !== 'delivery');
+  $('route-title').textContent = m === 'ride' ? 'Where are you hopping?' : 'Where is it hopping?';
+  $('request-btn').textContent = m === 'ride' ? 'Request Frogger ride' : 'Request Frogger delivery';
+  render();
+}
+function setSize(s){
+  size = s;
+  document.querySelectorAll('#sizes button').forEach(b =>
+    b.classList.toggle('on', b.dataset.size === s));
+  render();
+}
+function swapRoute(){
+  const a = $('from').value; $('from').value = $('to').value; $('to').value = a;
+  pinMoved = false; render(); updateMapRoute(true);
+}
+function currentRoute(){ return C.route($('from').value, $('to').value); }
+function currentPrice(){
+  const r = currentRoute();
+  return mode === 'ride'
+    ? C.priceRide(clsId, r.miles, r.minutes)
+    : C.priceDelivery(size, $('fragile').checked, r.miles, r.minutes);
+}
+function render(){
+  const r = currentRoute(), p = currentPrice();
+  $('route-note').textContent =
+    `≈ ${r.miles.toFixed(1)} road miles · about ${r.minutes} min on two wheels (estimate)`;
+  $('map-status').textContent = r.from.name + ' → ' + r.to.name +
+    ' · ≈ ' + r.miles.toFixed(1) + ' mi · ~' + r.minutes + ' min';
+  updateMapRoute(false);
+  $('request-btn').textContent = (mode === 'ride'
+    ? 'Request Motorcycle Ride • ' : 'Request Courier Drop • ') + fmt(p.total);
+  if (mode === 'ride'){
+    $('classes').innerHTML = Object.values(C.CLASSES).map(c => {
+      const cp = C.priceRide(c.id, r.miles, r.minutes);
+      return `<button class="cls ${c.id === clsId ? 'on' : ''}" onclick="clsId='${c.id}';render()">
+        <span class="ic">${c.icon}</span>
+        <span><b>${c.name}</b><small>${c.blurb}</small></span>
+        <span class="price">${fmt(cp.total)}</span></button>`;
+    }).join('');
+  }
+  const rows = [
+    ['Base fare', p.base], [`Distance · ${r.miles.toFixed(1)} mi`, p.distance],
+    [`Time · ~${r.minutes} min`, p.time],
+  ];
+  if (mode === 'delivery'){
+    if (p.sizeFee) rows.push([`Size · ${size}`, p.sizeFee]);
+    if (p.fragileFee) rows.push(['Fragile handling', p.fragileFee]);
+  }
+  if (p.minimumApplied) rows.push(['Minimum fare applied', p.minimum]);
+  rows.push(['Booking fee', p.bookingFee]);
+  $('fare').innerHTML =
+    rows.map(([k,v]) => `<div class="row"><span>${k}</span><span>${fmt(v)}</span></div>`).join('') +
+    `<div class="row total"><span>Total</span><span>${fmt(p.total)}</span></div>
+     <div class="row earn"><span>🏍️ Your ${mode === 'delivery' ? 'courier' : 'rider'} earns (75%)</span><span>${fmt(p.riderEarns)}</span></div>
+     <div class="row"><span>🐸 Frogger collects (25% + booking fee)</span><span>${fmt(p.platformTotal)}</span></div>`;
+}
+function logEvent(type, detail){
+  const log = JSON.parse(localStorage.getItem('frogger-log') || '[]');
+  log.push({at:new Date().toISOString(), type, detail});
+  localStorage.setItem('frogger-log', JSON.stringify(log.slice(-300)));
+}
+function requestTrip(){
+  const req = {mode, clsId, fromId:$('from').value, toId:$('to').value,
+    helmetAck:$('helmet').checked, weatherAck:$('weather').checked,
+    contents:$('contents').value, pickupNote:$('pickup-note').value, pickupPin, payMethod, weightLb:parseFloat($('weight').value),
+    prohibitedAck:$('prohibited').checked};
+  const errors = C.validateRequest(req);
+  $('err').textContent = errors[0] || '';
+  if (errors.length) return;
+  const r = currentRoute(), p = currentPrice();
+  trip = {id:'FRG-' + Date.now().toString(36).toUpperCase(), mode, clsId, size,
+    from:r.from.name, to:r.to.name, miles:r.miles, minutes:r.minutes,
+    total:p.total, riderEarns:p.riderEarns, platformTotal:p.platformTotal, commission:p.commission, pin:C.makePin(), state:'requested',
+    rider:null, at:new Date().toISOString()};
+  logEvent('requested', trip);
+  show('trip'); renderTrip();
+  timers.push(setTimeout(() => advance('matched'), 1800));
+}
+function advance(next){
+  if (!trip || !C.canTransition(trip.state, next)) return;
+  trip.state = next;
+  if (next === 'matched') trip.rider = C.matchRider(DEMO_RIDERS, trip);
+  logEvent(next, {id:trip.id, rider:trip.rider ? trip.rider.name : null});
+  renderTrip();
+  const wait = {matched:2600, en_route:3400, arrived:3000, in_progress:4200}[next];
+  const after = {matched:'en_route', en_route:'arrived',
+                 arrived:'in_progress', in_progress:'completed'}[next];
+  if (wait && after) timers.push(setTimeout(() => advance(after), wait));
+  if (next === 'completed') saveTrip();
+}
+function renderTrip(){
+  const t = trip; if (!t) return;
+  const copy = {
+    requested:['🐸','Finding your rider…','Searching for nearby Frogger ' + (t.mode === 'ride' ? 'pilots' : 'couriers') + ' near ' + t.from + '…'],
+    matched:['🏍️','Rider matched!', t.rider ? t.rider.name + ' accepted your ' +
+      (t.mode === 'ride' ? 'ride' : 'delivery') + '.' : ''],
+    en_route:['💨','Rider en route', t.rider ? 'About ' + t.rider.etaMin +
+      ' min away. Meet at the curb, helmet hand-off at the bike.' : ''],
+    arrived:['📍','Your rider is here', t.mode === 'ride'
+      ? 'Check the plate, give your PIN, helmet on — then hop on.'
+      : 'Check the plate, give your PIN, hand over the package.'],
+    in_progress:['🛣️', t.mode === 'ride' ? 'On the way' : 'Package on the way',
+      t.from + ' → ' + t.to + ' · ≈ ' + t.miles.toFixed(1) + ' mi'],
+    completed:['✅','You made it!', t.from + ' → ' + t.to + ' · ' + fmt(t.total) +
+      ' · rider earned ' + fmt(t.riderEarns)],
+    cancelled:['✋','Trip cancelled','No charge in this prototype.'],
+  }[t.state];
+  $('trip-icon').textContent = copy[0];
+  $('trip-title').textContent = copy[1];
+  $('trip-sub').textContent = copy[2];
+  $('pin-wrap').classList.toggle('hidden',
+    !['matched','en_route','arrived'].includes(t.state));
+  $('trip-pin').textContent = t.pin;
+  const idx = ['requested','matched','en_route','arrived','in_progress','completed']
+    .indexOf(t.state);
+  $('trip-bar').style.width = (t.state === 'cancelled' ? 0 : idx / 5 * 100) + '%';
+  $('trip-steps').innerHTML = ['Matched','En route','Arrived','On the way']
+    .map((s,i) => `<span class="${idx > i ? '' : ''}">${idx > i ? '<b>' + s + '</b>' : s}</span>`)
+    .join('');
+  $('rider-card').innerHTML = t.rider
+    ? `<div class="rider"><div class="avatar">🏍️</div><div>
+         <b>${t.rider.name}</b>
+         <small>${t.rider.bike} · Plate ${t.rider.plate}</small>
+         <small>⭐ ${t.rider.rating} · ${t.rider.trips.toLocaleString()} trips · 🪖 spare helmet aboard</small>
+         <small>“${esc(t.rider.bio || '')}”</small>
+       </div></div>`
+    : '<p class="note">Demo riders stand in until real, vetted Frogger riders are onboarded.</p>';
+  $('cancel-btn').classList.toggle('hidden',
+    ['completed','cancelled'].includes(t.state));
+  $('rate-card').classList.toggle('hidden', t.state !== 'completed');
+  if (t.state === 'completed') renderStars();
+}
+function cancelTrip(){
+  timers.forEach(clearTimeout); timers = [];
+  if (trip && C.canTransition(trip.state, 'cancelled')){
+    trip.state = 'cancelled'; logEvent('cancelled', {id:trip.id}); renderTrip();
+  }
+}
+function saveTrip(){
+  const hist = JSON.parse(localStorage.getItem('frogger-trips') || '[]');
+  hist.unshift({...trip, rider:trip.rider ? trip.rider.name : null});
+  localStorage.setItem('frogger-trips', JSON.stringify(hist.slice(0, 50)));
+}
+function renderStars(){
+  $('stars').innerHTML = [1,2,3,4,5].map(n =>
+    `<button class="${n <= rating ? 'on' : ''}" onclick="rating=${n};renderStars()"
+      aria-label="${n} stars">★</button>`).join('');
+}
+function finishRating(){
+  if (trip && rating) logEvent('rated', {id:trip.id, rating});
+  rating = 0; show('book');
+}
+function shareTrip(){
+  const text = trip
+    ? `Frogger ${trip.mode}: ${trip.from} → ${trip.to}` +
+      (trip.rider ? ` with ${trip.rider.name} (${trip.rider.plate})` : '') +
+      ` · Trip ${trip.id} (prototype)`
+    : 'Frogger — motorcycle rides & deliveries';
+  if (navigator.share) navigator.share({title:'Frogger trip', text}).catch(() => {});
+  else $('share-note').textContent = text;
+}
+function sos(){
+  $('share-note').innerHTML =
+    '🆘 <b>Emergency?</b> Call <a href="tel:911">911</a> now. ' +
+    'In the live app this button also alerts Frogger safety and your emergency contact with your trip record.';
+  logEvent('sos_tapped', {id:trip ? trip.id : null});
+}
+function renderHistory(){
+  const hist = JSON.parse(localStorage.getItem('frogger-trips') || '[]');
+  $('history').innerHTML = hist.length
+    ? hist.map(t => `<div class="trip">${t.mode === 'ride' ? '🏍️' : '📦'}
+        <b>${t.from} → ${t.to}</b> · ${fmt(t.total)}<br>
+        <small>${new Date(t.at).toLocaleString()} · ${t.id} · rider earned ${fmt(t.riderEarns)}</small></div>`).join('')
+    : '<p class="note">No hops yet. Your first one will land here.</p>';
+}
+function exportLog(){
+  const blob = new Blob([localStorage.getItem('frogger-log') || '[]'],
+    {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'frogger-trip-record.json'; a.click();
+  URL.revokeObjectURL(a.href);
+}
+/* Rider mode */
+function renderRiderChecks(){
+  $('rider-checks').innerHTML = RIDER_CHECKS.map(([id,label]) =>
+    `<label class="check"><input type="checkbox" id="chk-${id}"><span>${label}</span></label>`).join('');
+}
+function toggleOnline(){
+  if (!online){
+    const missing = RIDER_CHECKS.filter(([id]) => !$('chk-' + id).checked);
+    $('rider-err').textContent = missing.length
+      ? 'Before going online, confirm: ' + missing.map(([,l]) => l.split(' ').slice(1).join(' ')).join('; ') + '.'
+      : '';
+    if (missing.length) return;
+  }
+  online = !online;
+  $('online-btn').textContent = online ? '🟢 Online & scanning — tap to go offline' : '⏻ Go online';
+  $('online-btn').classList.toggle('amber', online);
+  $('rider-live').classList.toggle('hidden', !online);
+  logEvent(online ? 'rider_online' : 'rider_offline', {});
+  if (online){ startWakeLock(); startGps(); offerTimer = setTimeout(showOffer, 2200); }
+  else { stopWakeLock(); stopGps(); clearTimeout(offerTimer); $('offer-card').classList.add('hidden'); }
+}
+function showOffer(){
+  logEvent('offer_received', {});
+  if (!online) return;
+  const r = C.route('downtown', 'plaza');
+  const p = C.priceRide('hop', r.miles, r.minutes);
+  $('offer-card').classList.remove('hidden');
+  $('offer-card').innerHTML = `
+    <h2>🐸 New job offer (demo)</h2>
+    <p class="fare">🏍️ Ride · Downtown KC → Country Club Plaza<br>
+    ≈ ${r.miles.toFixed(1)} mi · ~${r.minutes} min<br>
+    <span class="earn"><b>You earn ${fmt(p.riderEarns)}</b></span> of ${fmt(p.total)} total</p>
+    <div class="grid2">
+      <button class="big" onclick="acceptOffer(${p.riderEarns})">Accept</button>
+      <button class="big ghost" onclick="declineOffer()">Decline</button>
+    </div>`;
+}
+function acceptOffer(pay){
+  earned += pay; jobs += 1;
+  $('earn-today').textContent = fmt(earned);
+  $('jobs-done').textContent = jobs;
+  $('offer-card').innerHTML =
+    '<h2>✅ Job accepted (demo)</h2><p class="note">Head to pickup, PIN-check your passenger, helmet on. Earnings above are demo totals.</p>';
+  logEvent('offer_accepted', {pay});
+}
+function declineOffer(){
+  $('offer-card').classList.add('hidden');
+  logEvent('offer_declined', {});
+  offerTimer = setTimeout(showOffer, 6000);
+}
+/* Earnings estimator + rider application */
+let appRole = 'courier';
+function setAppRole(r){
+  appRole = r;
+  document.querySelectorAll('#app-roles button').forEach(b =>
+    b.classList.toggle('on', b.dataset.role === r));
+}
+function renderEstimator(){
+  const jobs = +$('est-jobs').value, miles = +$('est-miles').value;
+  $('est-jobs-v').textContent = jobs; $('est-miles-v').textContent = miles;
+  const minutes = Math.max(4, Math.round(miles / 24 * 60));
+  const p = C.priceRide('hop', miles, minutes);
+  const day = p.riderEarns * jobs;
+  $('est-out').innerHTML =
+    `<div class="row"><span>Customer pays (avg trip)</span><span>${fmt(p.total)}</span></div>
+     <div class="row earn"><span>🏍️ You keep per job (75%)</span><span>${fmt(p.riderEarns)}</span></div>
+     <div class="row"><span>Per day · ${jobs} jobs</span><span>${fmt(day)}</span></div>
+     <div class="row total"><span>Per week · 5 days</span><span>${fmt(day * 5)}</span></div>`;
+}
+function submitApplication(){
+  const app = {name:$('app-name').value, contact:$('app-contact').value,
+    bike:$('app-bike').value, years:parseFloat($('app-years').value), role:appRole,
+    endorsementAck:$('app-endorsement').checked, insuranceAck:$('app-insurance').checked,
+    backgroundAck:$('app-background').checked};
+  const errors = C.validateApplication(app);
+  $('app-err').textContent = errors[0] || '';
+  if (errors.length) return;
+  const record = {...app, id:'APP-' + Date.now().toString(36).toUpperCase(),
+    status:'received — verification pending', at:new Date().toISOString()};
+  const apps = JSON.parse(localStorage.getItem('frogger-applications') || '[]');
+  apps.unshift(record);
+  localStorage.setItem('frogger-applications', JSON.stringify(apps.slice(0, 20)));
+  logEvent('application_submitted', {id:record.id, role:record.role});
+  $('app-done').innerHTML = '✅ <b>Application received:</b> ' + record.id +
+    ' · ' + record.role + ' · verification pending. Saved on this device in the prototype — ' +
+    'once Frogger is hosted, applications go to the Frogger team for endorsement, insurance, ' +
+    'background-check and bike-inspection verification before any paid work.';
+}
+/* Screen hold + live GPS while rider is online (Howard's spec, hardened) */
+let wakeLock = null, gpsWatch = null, lastGpsPaint = 0;
+let navPrev = null, navRejected = 0, navStaleTimer = null;
+async function startWakeLock(){
+  if (!('wakeLock' in navigator)){
+    $('wake-status').textContent = 'not supported in this browser — set Auto-Lock to Never while riding';
+    return;
+  }
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+    $('wake-status').textContent = 'on — screen stays awake while you are online';
+    wakeLock.addEventListener('release', () => {
+      if (online) $('wake-status').textContent = 'released by the system — tap Go offline/online or return to the app to re-engage';
+    });
+  } catch (err) {
+    $('wake-status').textContent = 'could not engage (' + err.name + ') — keep the app in front';
+  }
+}
+function stopWakeLock(){
+  if (wakeLock){ wakeLock.release().catch(() => {}); wakeLock = null; }
+  $('wake-status').textContent = 'off';
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && online && !wakeLock) startWakeLock();
+});
+function startGps(){
+  if (!('geolocation' in navigator)){
+    $('gps-status').textContent = 'not supported in this browser';
+    return;
+  }
+  $('gps-status').textContent = 'asking permission…';
+  navPrev = null; navRejected = 0;
+  $('nav-status').textContent = 'A-PNT gate armed — waiting for first fix';
+  clearInterval(navStaleTimer);
+  navStaleTimer = setInterval(() => {
+    if (!online || !navPrev) return;
+    const silentS = (Date.now() - navPrev.ts) / 1000;
+    if (silentS > 10){
+      const est = C.deadReckon(navPrev, silentS);
+      $('gps-status').textContent = 'signal lost ' + Math.round(silentS) +
+        's — dead-reckoning estimate ' + est.lat.toFixed(5) + ', ' + est.lon.toFixed(5) +
+        ' (±' + est.uncertaintyM + ' m)';
+      $('nav-status').textContent = est.mode === 'SAFE_HOLD'
+        ? 'SAFE HOLD — uncertainty ±' + est.uncertaintyM + ' m, stop and reacquire'
+        : 'DEAD RECKONING — uncertainty growing ±' + est.uncertaintyM + ' m';
+    }
+  }, 3000);
+  gpsWatch = navigator.geolocation.watchPosition(
+    pos => {
+      const c = pos.coords;
+      const fix = {ts:pos.timestamp || Date.now(), lat:c.latitude, lon:c.longitude,
+        accuracy:c.accuracy, speed:c.speed, heading:c.heading};
+      const silentS = navPrev ? (fix.ts - navPrev.ts) / 1000 : 0;
+      const estimate = navPrev && silentS > 10 ? C.deadReckon(navPrev, silentS) : null;
+      const gate = C.validateFix(navPrev, fix, estimate);
+      if (gate.verdict === 'REJECT'){
+        navRejected++;
+        $('nav-status').textContent = '⛔ Fix quarantined (' + navRejected +
+          '): ' + gate.reason + ' — holding last good position';
+        logEvent('gps_fix_quarantined', {reason:gate.reason});
+        return;
+      }
+      navPrev = fix;
+      showRiderOnMap(c.latitude, c.longitude);
+      renderGeofences(c.latitude, c.longitude);
+      const now = Date.now();
+      if (now - lastGpsPaint < 2000) return;
+      lastGpsPaint = now;
+      $('gps-status').textContent = 'broadcasting ' + c.latitude.toFixed(5) + ', ' +
+        c.longitude.toFixed(5) + ' (±' + Math.round(c.accuracy) + ' m) · ' +
+        new Date().toLocaleTimeString();
+      $('nav-status').textContent = gate.verdict === 'DEGRADED'
+        ? '⚠️ ' + gate.reason
+        : '✅ NOMINAL — fixes passing physics gate' +
+          (navRejected ? ' · ' + navRejected + ' quarantined' : '');
+    },
+    err => {
+      $('gps-status').textContent = err.code === 1
+        ? 'permission denied — allow location for Frogger in browser settings to go live'
+        : 'unavailable right now (' + err.message + ') — still online for demo offers';
+    },
+    {enableHighAccuracy:true, maximumAge:2000, timeout:15000});
+}
+function stopGps(){
+  if (gpsWatch !== null){ navigator.geolocation.clearWatch(gpsWatch); gpsWatch = null; }
+  clearInterval(navStaleTimer); navStaleTimer = null; navPrev = null;
+  $('gps-status').textContent = 'off';
+  $('nav-status').textContent = 'A-PNT gate armed when online';
+}
+/* Payments, courier planning, geofencing, profile, admin */
+function setPayMethod(m){
+  payMethod = m;
+  document.querySelectorAll('#pay-methods button').forEach(b =>
+    b.classList.toggle('on', b.dataset.pay === m));
+}
+function setGeofence(m){
+  geofenceM = m;
+  document.querySelectorAll('#geofence-sizes button').forEach(b =>
+    b.classList.toggle('on', +b.dataset.geo === m));
+}
+function courierRoute(){ return C.route($('courier-from').value, $('courier-to').value); }
+function renderCourierPrice(){
+  const r = courierRoute();
+  const p = C.priceDelivery('M', false, r.miles, r.minutes);
+  $('courier-price').innerHTML =
+    `<div class="row"><span>${esc(r.from.name)} → ${esc(r.to.name)} · ≈${r.miles.toFixed(1)} mi</span><span>${fmt(p.total)}</span></div>
+     <div class="row earn"><span>📦 Courier earns (75%)</span><span>${fmt(p.riderEarns)}</span></div>
+     <div class="row"><span>🐸 Frogger collects (25% + booking fee)</span><span>${fmt(p.platformTotal)}</span></div>
+     <div class="row"><span>Geofence arrival alerts</span><span>${geofenceM} m</span></div>`;
+}
+function saveCourierPlan(){
+  const plan = {fromId:$('courier-from').value, toId:$('courier-to').value,
+    pickupAt:$('courier-pickup-at').value, deliverBy:$('courier-deliver-by').value,
+    repeat:$('courier-repeat').value, contents:$('courier-contents').value,
+    weightLb:parseFloat($('courier-weight').value), contact:$('courier-contact').value,
+    geofenceM, proofPin:$('courier-proof-pin').checked,
+    proofPhoto:$('courier-proof-photo').checked};
+  const errors = C.validateCourierPlan(plan);
+  $('courier-err').textContent = errors[0] || '';
+  if (errors.length) return;
+  const r = courierRoute(), price = C.priceDelivery('M', false, r.miles, r.minutes);
+  const record = {...plan, id:'JOB-' + Date.now().toString(36).toUpperCase(),
+    from:r.from.name, to:r.to.name, total:price.total, riderEarns:price.riderEarns, platformTotal:price.platformTotal, commission:price.commission,
+    status:'planned', at:new Date().toISOString()};
+  const plans = JSON.parse(localStorage.getItem('frogger-courier-plans') || '[]');
+  plans.unshift(record);
+  localStorage.setItem('frogger-courier-plans', JSON.stringify(plans.slice(0, 50)));
+  logEvent('courier_planned', {id:record.id, repeat:record.repeat, geofenceM});
+  $('courier-done').innerHTML = '✅ <b>Planned:</b> ' + record.id + ' · ' +
+    esc(record.from) + ' → ' + esc(record.to) + ' · pickup ' +
+    new Date(record.pickupAt).toLocaleString() + ' · ' + fmt(record.total) +
+    ' · geofence ' + geofenceM + ' m at both ends.';
+  renderCourierPlans();
+}
+function renderCourierPlans(){
+  const plans = JSON.parse(localStorage.getItem('frogger-courier-plans') || '[]');
+  $('courier-plans').innerHTML = plans.length
+    ? plans.map(pl => `<div class="trip">📦 <b>${esc(pl.from)} → ${esc(pl.to)}</b> · ${fmt(pl.total)}<br>
+        <small>${pl.id} · pickup ${new Date(pl.pickupAt).toLocaleString()} · by ${new Date(pl.deliverBy).toLocaleString()}
+        · ${esc(pl.repeat)} · geofence ${pl.geofenceM} m · ${esc(pl.status)}</small></div>`).join('')
+    : '<p class="note">No planned jobs yet. Schedule the first drop above.</p>';
+}
+function activeZones(){
+  const off = JSON.parse(localStorage.getItem('frogger-zones-off') || '[]');
+  return C.GEOFENCES.filter(z => !off.includes(z.id));
+}
+function renderGeofences(lat, lon){
+  const point = Number.isFinite(lat) ? {lat, lon}
+    : pickupPin ? {lat:pickupPin.lat, lon:pickupPin.lon} : null;
+  const checks = point ? C.geofenceCheck(point.lat, point.lon, C.GEOFENCES)
+    : C.GEOFENCES.map(z => ({...z, distanceM:null, inside:false}));
+  $('geofence-list').innerHTML = checks.map(z =>
+    `<div class="zone-row"><span class="zone-dot ${z.inside ? 'in' : ''}"></span>
+     <span><b>${esc(z.name)}</b><br><small class="note">radius ${z.radiusM} m${
+       z.distanceM === null ? '' : ' · you are ' + z.distanceM.toLocaleString() + ' m from center' +
+       (z.inside ? ' · 🟢 INSIDE' : '')}</small></span></div>`).join('');
+}
+let profilePhotoData = '';
+function renderProfilePreview(profile){
+  const img = profile.photo
+    ? `<img class="profile-photo" src="${profile.photo}" alt="Rider photo">`
+    : '<div class="avatar" style="width:96px;height:96px;font-size:44px">🏍️</div>';
+  $('profile-preview').innerHTML =
+    `<div class="rider" style="align-items:flex-start">${img}<div>
+       <b>${esc(profile.name || 'Your name')}</b>
+       <small>${esc(profile.bike || 'Your bike')} · 🪖 spare helmet aboard</small>
+       <small>“${esc(profile.bio || 'Your bio — tell customers why they are in good hands.')}”</small>
+       <small>${esc(profile.specialties || '')}</small>
+     </div></div>`;
+}
+function loadProfile(){
+  const profile = JSON.parse(localStorage.getItem('frogger-rider-profile') || '{}');
+  profilePhotoData = profile.photo || '';
+  if (profile.photo){ $('profile-img').src = profile.photo; $('profile-img').classList.remove('hidden'); }
+  $('profile-name').value = profile.name || '';
+  $('profile-bike').value = profile.bike || '';
+  $('profile-bio').value = profile.bio || '';
+  $('profile-specialties').value = profile.specialties || '';
+  renderProfilePreview(profile);
+}
+function saveProfile(){
+  const profile = {name:$('profile-name').value, bike:$('profile-bike').value,
+    bio:$('profile-bio').value, specialties:$('profile-specialties').value,
+    photo:profilePhotoData};
+  const errors = C.validateProfile(profile);
+  $('profile-err').textContent = errors[0] || '';
+  if (errors.length) return;
+  try {
+    localStorage.setItem('frogger-rider-profile', JSON.stringify(profile));
+  } catch (e) {
+    $('profile-err').textContent = 'Photo too large for device storage — try a smaller picture.';
+    return;
+  }
+  logEvent('profile_saved', {hasPhoto:!!profile.photo});
+  renderProfilePreview(profile);
+  $('profile-err').textContent = '';
+  $('profile-preview').insertAdjacentHTML('beforeend',
+    '<p class="note">✅ Saved — this is your customer-facing profile.</p>');
+}
+function onProfilePhoto(file){
+  if (!file) return;
+  const img = new Image();
+  img.onload = () => {
+    const canvas = document.createElement('canvas');
+    const scale = Math.min(1, 320 / Math.max(img.width, img.height));
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    profilePhotoData = canvas.toDataURL('image/jpeg', 0.82);
+    $('profile-img').src = profilePhotoData;
+    $('profile-img').classList.remove('hidden');
+    URL.revokeObjectURL(img.src);
+  };
+  img.src = URL.createObjectURL(file);
+}
+function renderBusinessTemplates(){
+  $('business-templates').innerHTML = C.BUSINESS_TEMPLATES.map(t =>
+    `<div class="admin-row"><span style="flex:1"><b>${t.icon} ${esc(t.name)}</b>
+     <small>${esc(t.pitch)} · ${esc(t.repeat)}</small></span>
+     <button class="mini-btn" onclick="useBusinessTemplate('${t.id}')">Plan it</button></div>`).join('');
+}
+function useBusinessTemplate(id){
+  const t = C.BUSINESS_TEMPLATES.find(x => x.id === id);
+  if (!t) return;
+  $('courier-contents').value = t.contents;
+  $('courier-weight').value = t.weightLb;
+  $('courier-repeat').value = t.repeat;
+  $('courier-proof-pin').checked = t.proofPin;
+  $('courier-proof-photo').checked = t.proofPhoto;
+  renderCourierPrice();
+  $('courier-contents').scrollIntoView({behavior:'smooth', block:'center'});
+  logEvent('business_template_used', {id});
+}
+function copyRecruitPitch(){
+  const pitch = '🐸 Ride for Frogger — motorcycle rides & deliveries in KC. ' +
+    'You keep 75% of every fare. No surge games, ever. The split is printed ' +
+    'before you accept, and pay runs through Cash App Pay via Stripe. ' +
+    'Other platforms won\'t show their percentage. We print ours.';
+  const done = () => { $('pitch-copied').textContent = '✅ Pitch copied — send it to a rider.'; };
+  if (navigator.clipboard && navigator.clipboard.writeText)
+    navigator.clipboard.writeText(pitch).then(done, () => { $('pitch-copied').textContent = pitch; });
+  else $('pitch-copied').textContent = pitch;
+}
+function renderDensity(){
+  const trips = JSON.parse(localStorage.getItem('frogger-trips') || '[]');
+  const plans = JSON.parse(localStorage.getItem('frogger-courier-plans') || '[]');
+  const log = JSON.parse(localStorage.getItem('frogger-log') || '[]');
+  const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const weeklyTrips = trips.filter(t => Date.parse(t.at || 0) > weekAgo).length +
+                      plans.filter(t => Date.parse(t.at || 0) > weekAgo).length;
+  const offers = log.filter(e => e.type === 'offer_received').length;
+  const accepted = log.filter(e => e.type === 'offer_accepted').length;
+  const readiness = C.expansionReadiness({
+    avgPickupMin: NaN, // real pickup times arrive with dispatch backend
+    onlineRiders: online ? 1 : 0,
+    weeklyTrips,
+    acceptanceRate: offers ? accepted / offers : NaN,
+  });
+  $('admin-density').innerHTML =
+    readiness.checks.map(c =>
+      `<div class="zone-row"><span class="zone-dot ${c.pass ? 'in' : ''}"></span>
+       <span style="flex:1"><b>${esc(c.label)}</b><br>
+       <small class="note">now: ${esc(c.value)} · ${c.pass ? '🟢 pass' : '🔒 holding'}</small></span></div>`).join('') +
+    `<p class="note">${readiness.ready
+      ? '🟢 All gates pass — expansion zone can open.'
+      : '🔒 Expansion locked. Grow density in the pilot zones first: business courier routes by day, rides by night.'}</p>`;
+}
+function renderAdmin(){
+  const apps = JSON.parse(localStorage.getItem('frogger-applications') || '[]');
+  const trips = JSON.parse(localStorage.getItem('frogger-trips') || '[]');
+  const plans = JSON.parse(localStorage.getItem('frogger-courier-plans') || '[]');
+  const log = JSON.parse(localStorage.getItem('frogger-log') || '[]');
+  const quarantined = log.filter(e => e.type === 'gps_fix_quarantined').length;
+  const gross = trips.reduce((s, t) => s + (t.total || 0), 0) +
+                plans.reduce((s, t) => s + (t.total || 0), 0);
+  const payouts = trips.reduce((s, t) => s + (t.riderEarns || 0), 0) +
+                  plans.reduce((s, t) => s + (t.riderEarns || 0), 0);
+  const collected = trips.reduce((s, t) => s + (t.platformTotal ?? (t.total - t.riderEarns) ?? 0), 0) +
+                    plans.reduce((s, t) => s + (t.platformTotal ?? (t.total - t.riderEarns) ?? 0), 0);
+  $('admin-stats').innerHTML = [
+    [apps.length, 'Applications'], [plans.length, 'Courier jobs planned'],
+    [trips.length, 'Trips completed'], [quarantined, 'GPS fixes quarantined'],
+    [fmt(gross), 'Gross (modeled)'], [fmt(payouts), 'Rider payouts 75%'],
+    [fmt(collected), '🐸 Frogger collected — rides + deliveries'],
+  ].map(([v, k]) => `<div class="stat"><b>${v}</b><small>${k}</small></div>`).join('');
+  $('admin-apps').innerHTML = apps.length
+    ? apps.map((a, i) => `<div class="admin-row"><span style="flex:1">
+        <b>${esc(a.name)}</b> · ${esc(a.role)}<small>${esc(a.bike)} · ${a.years} yrs · ${esc(a.contact)}</small>
+        <small>${a.id} · ${esc(a.status)}</small></span>
+        <button class="mini-btn" onclick="setAppStatus(${i},'approved — verification next')">Approve</button>
+        <button class="mini-btn reject" onclick="setAppStatus(${i},'declined')">Decline</button>
+      </div>`).join('')
+    : '<p class="note">No applications yet. Riders apply in Rider mode.</p>';
+  const off = JSON.parse(localStorage.getItem('frogger-zones-off') || '[]');
+  $('admin-zones').innerHTML = C.GEOFENCES.map(z =>
+    `<div class="zone-row"><span class="zone-dot ${off.includes(z.id) ? '' : 'in'}"></span>
+     <span style="flex:1"><b>${esc(z.name)}</b><br>
+     <small class="note">${z.lat.toFixed(4)}, ${z.lng.toFixed(4)} · radius ${z.radiusM} m · ${off.includes(z.id) ? 'OFF' : 'ON'}</small></span>
+     <button class="mini-btn" onclick="toggleZone('${z.id}')">${off.includes(z.id) ? 'Turn on' : 'Turn off'}</button>
+    </div>`).join('');
+}
+function setAppStatus(i, status){
+  const apps = JSON.parse(localStorage.getItem('frogger-applications') || '[]');
+  if (!apps[i]) return;
+  apps[i].status = status;
+  localStorage.setItem('frogger-applications', JSON.stringify(apps));
+  logEvent('application_' + status.split(' ')[0], {id:apps[i].id});
+  renderAdmin();
+}
+function toggleZone(id){
+  let off = JSON.parse(localStorage.getItem('frogger-zones-off') || '[]');
+  off = off.includes(id) ? off.filter(z => z !== id) : [...off, id];
+  localStorage.setItem('frogger-zones-off', JSON.stringify(off));
+  renderAdmin(); renderGeofences();
+}
+/* PWA */
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); installPrompt = e; $('install-btn').classList.remove('hidden');
+});
+function installApp(){ if (installPrompt) installPrompt.prompt(); }
+if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+
+/* GPS pinpoint map — draggable pickup pin, route line, locate-me, rider marker */
+let map = null, pickupMarker = null, dropMarker = null, routeLine = null;
+let meMarker = null, meCircle = null, riderMarker = null;
+let pickupPin = null, pinMoved = false;
+function pinIcon(cls){
+  return L.divIcon({className:'pin-icon', html:'<div class="pin-drop ' + cls + '"></div>',
+    iconSize:[34,34], iconAnchor:[17,34]});
+}
+function initMap(){
+  if (typeof L === 'undefined'){
+    $('map').innerHTML = '<div style="padding:28px" class="note">Map tiles need a connection — ' +
+      'pickup/drop-off pricing still works offline. Reconnect for the pinpoint map.</div>';
+    return;
+  }
+  const r = currentRoute();
+  pickupPin = {lat:r.from.lat, lon:r.from.lng};
+  map = L.map('map', {zoomControl:true, attributionControl:true})
+    .setView([r.from.lat, r.from.lng], 13);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom:19, attribution:'© OpenStreetMap contributors'}).addTo(map);
+  pickupMarker = L.marker([r.from.lat, r.from.lng],
+    {icon:pinIcon(''), draggable:true, title:'Pickup pinpoint'}).addTo(map);
+  dropMarker = L.marker([r.to.lat, r.to.lng],
+    {icon:pinIcon('gold'), title:'Drop-off'}).addTo(map);
+  routeLine = L.polyline([[r.from.lat, r.from.lng], [r.to.lat, r.to.lng]],
+    {color:'#c9a45c', weight:4, dashArray:'2 9', lineCap:'round'}).addTo(map);
+  pickupMarker.on('dragend', () => {
+    const ll = pickupMarker.getLatLng();
+    setPickupPin(ll.lat, ll.lng, true);
+  });
+  map.on('click', e => setPickupPin(e.latlng.lat, e.latlng.lng, true));
+  updateMapRoute(true);
+}
+function setPickupPin(lat, lon, moved){
+  pickupPin = {lat, lon};
+  pinMoved = !!moved;
+  if (pickupMarker) pickupMarker.setLatLng([lat, lon]);
+  $('pin-read').textContent = '📍 Pickup pinpoint ' + lat.toFixed(5) + ', ' + lon.toFixed(5) +
+    (moved ? ' · set by you' : '');
+  updateRouteLine();
+}
+function updateRouteLine(){
+  if (!map || !routeLine || !pickupPin) return;
+  const r = currentRoute();
+  routeLine.setLatLngs([[pickupPin.lat, pickupPin.lon], [r.to.lat, r.to.lng]]);
+}
+function updateMapRoute(fit){
+  if (!map) return;
+  const r = currentRoute();
+  if (!pinMoved) setPickupPin(r.from.lat, r.from.lng, false);
+  dropMarker.setLatLng([r.to.lat, r.to.lng]);
+  updateRouteLine();
+  if (fit) map.fitBounds(routeLine.getBounds(), {padding:[46,46]});
+}
+function locateMe(){
+  if (!('geolocation' in navigator)){
+    $('pin-read').textContent = '📍 GPS not supported in this browser';
+    return;
+  }
+  $('pin-read').textContent = '📍 Finding your pinpoint…';
+  navigator.geolocation.getCurrentPosition(pos => {
+    const c = pos.coords;
+    setPickupPin(c.latitude, c.longitude, true);
+    if (map){
+      const dot = L.divIcon({className:'pin-icon', html:'<div class="blue-dot"></div>',
+        iconSize:[20,20], iconAnchor:[10,10]});
+      if (meMarker) meMarker.setLatLng([c.latitude, c.longitude]);
+      else meMarker = L.marker([c.latitude, c.longitude], {icon:dot}).addTo(map);
+      if (meCircle) meCircle.setLatLng([c.latitude, c.longitude]).setRadius(c.accuracy);
+      else meCircle = L.circle([c.latitude, c.longitude],
+        {radius:c.accuracy, color:'#2f7bff', weight:1, fillOpacity:.12}).addTo(map);
+      map.setView([c.latitude, c.longitude], Math.max(map.getZoom(), 16));
+    }
+    renderGeofences(c.latitude, c.longitude);
+    $('pin-read').textContent = '📍 You are here ' + c.latitude.toFixed(5) + ', ' +
+      c.longitude.toFixed(5) + ' (±' + Math.round(c.accuracy) + ' m) — pickup pin set';
+  }, err => {
+    $('pin-read').textContent = err.code === 1
+      ? '📍 Location permission denied — allow it in browser settings, or drag the pin'
+      : '📍 Could not get your pinpoint — drag the green pin instead';
+  }, {enableHighAccuracy:true, timeout:15000, maximumAge:5000});
+}
+function showRiderOnMap(lat, lon){
+  if (!map) return;
+  if (riderMarker) riderMarker.setLatLng([lat, lon]);
+  else riderMarker = L.marker([lat, lon], {icon:L.divIcon({className:'pin-icon',
+    html:'<div class="rider-dot">🏍️</div>', iconSize:[36,36], iconAnchor:[18,18]})}).addTo(map);
+}
+fillPlaces(); renderRiderChecks(); initMap(); setMode('ride'); renderEstimator();
+['est-jobs','est-miles'].forEach(id => $(id).addEventListener('input', renderEstimator));
+['courier-from','courier-to'].forEach(id => $(id).addEventListener('change', renderCourierPrice));
+$('profile-photo-input').addEventListener('change', e => onProfilePhoto(e.target.files[0]));
+loadProfile(); renderGeofences();
+['fragile','weight','contents'].forEach(id => $(id).addEventListener('input', render));
+</script>
+</body>
+</html>

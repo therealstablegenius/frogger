@@ -1,0 +1,12 @@
+# Build output (rebuild: node scripts/build-dist.mjs)
+dist/
+# Video renders and raw narration (regenerable; keep the copy)
+video/*.mp4
+video/audio/
+video/slides/
+# OS / editor
+.DS_Store
+*.log
+
+__pycache__/
+*.pyc
